@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VanityLog — 美妝期效與收藏助手</title>
+  <link rel="stylesheet" href="style.css" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+  <header class="app-header">
+    <h1>VanityLog 美妝期效與收藏助手</h1>
+    <p>掌控化妝台效期、膚況禁忌與香氛收藏</p>
+    <div class="header-tools">
+      <button type="button" class="tool-btn" onclick="loadDemoData()">✨ 載入示範資料</button>
+      <button type="button" class="tool-btn" onclick="exportJSON()">📤 匯出備份 (JSON)</button>
+      <label class="tool-btn" style="cursor: pointer;">
+        📥 匯入備份
+        <input type="file" id="importFile" accept=".json" style="display: none;" onchange="importJSON(event)" />
+      </label>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- 數據統計與視覺化儀表板 -->
+    <section class="card dashboard-section">
+      <h2>化妝台統計與消費分析</h2>
+      <div class="kpi-grid">
+        <div class="kpi-box">
+          <span class="kpi-label">總收藏數量</span>
+          <span class="kpi-value" id="kpiTotalItems">0</span>
+        </div>
+        <div class="kpi-box">
+          <span class="kpi-label">累積花費總額</span>
+          <span class="kpi-value" id="kpiTotalSpend">NT$ 0</span>
+        </div>
+        <div class="kpi-box">
+          <span class="kpi-label">空瓶成就數</span>
+          <span class="kpi-value" id="kpiEmptyCount">0</span>
+        </div>
+        <div class="kpi-box">
+          <span class="kpi-label">空瓶回購率</span>
+          <span class="kpi-value" id="kpiRepurchaseRate">0%</span>
+        </div>
+      </div>
+
+      <div class="charts-grid">
+        <div class="chart-wrapper">
+          <h3>各類別花費佔比 (NTD)</h3>
+          <canvas id="spendChart"></canvas>
+        </div>
+        <div class="chart-wrapper">
+          <h3>品項狀態分佈（使用中 / 未開封 / 空瓶）</h3>
+          <canvas id="statusChart"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <!-- 新增品項表單區塊 -->
+    <section class="card form-section">
+      <h2>新增化妝台品項</h2>
+      <form id="itemForm">
+        <div class="form-grid">
+          <div class="form-group">
+            <label for="category">品項類別 *</label>
+            <select id="category" required>
+              <option value="skincare">保養品 (Skincare)</option>
+              <option value="makeup">彩妝 (Makeup)</option>
+              <option value="perfume">香水 (Perfume)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="brand">品牌 *</label>
+            <input type="text" id="brand" placeholder="例：Lancôme / Diptyque" required />
+          </div>
+          <div class="form-group">
+            <label for="name">品名 *</label>
+            <input type="text" id="name" placeholder="例：超未來肌因賦活露 / 譚道" required />
+          </div>
+          <div class="form-group">
+            <label for="price">購入價格 (NTD)</label>
+            <input type="number" id="price" placeholder="例：3200" min="0" />
+          </div>
+          <div class="form-group">
+            <label for="purchaseDate">購買日期 *</label>
+            <input type="date" id="purchaseDate" required />
+          </div>
+          <div class="form-group">
+            <label for="openDate">開封日期（未開請留空）</label>
+            <input type="date" id="openDate" />
+          </div>
+        </div>
+
+        <!-- 動態區塊 A：保養與彩妝專屬欄位 -->
+        <div id="beautyFields" class="dynamic-box">
+          <h3>保養／彩妝專屬設定</h3>
+          <div class="form-grid">
+            <div class="form-group">
+              <label for="paoMonths">PAO 開封後保存月數 *</label>
+              <input type="number" id="paoMonths" value="12" min="1" max="60" />
+            </div>
+            <div class="form-group">
+              <label for="timeOfDay">使用時機與光敏性提醒</label>
+              <select id="timeOfDay">
+                <option value="all_day">☀️🌙 全天候皆可</option>
+                <option value="night_only">🌙 僅限夜間使用（含酸類/A醇）</option>
+                <option value="day_sunscreen">☀️ 白天用需加強防曬（如早C）</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-group" style="margin-bottom: 1rem;">
+            <label>適用膚質與季節情境（可複選）</label>
+            <div class="checkbox-group">
+              <label><input type="checkbox" name="skinType" value="偏乾肌" /> 偏乾肌</label>
+              <label><input type="checkbox" name="skinType" value="混油肌" /> 混油肌</label>
+              <label><input type="checkbox" name="skinType" value="中性/全膚質" /> 中性/全膚質</label>
+              <label><input type="checkbox" name="skinType" value="敏感肌適用" /> 敏感肌適用</label>
+              <label><input type="checkbox" name="skinType" value="冬季保濕" /> 冬季保濕</label>
+              <label><input type="checkbox" name="skinType" value="夏季清爽" /> 夏季清爽</label>
+            </div>
+          </div>
+        </div>
+
+        <!-- 動態區塊 B：香水專屬欄位 -->
+        <div id="perfumeFields" class="dynamic-box" style="display: none;">
+          <h3>香氛專屬設定</h3>
+          <div class="form-grid">
+            <div class="form-group">
+              <label for="shelfLifeYears">一般保存年限（年）</label>
+              <input type="number" id="shelfLifeYears" value="3" min="1" max="10" />
+            </div>
+            <div class="form-group">
+              <label for="fragranceFamily">香調類型</label>
+              <input type="text" id="fragranceFamily" placeholder="例：木質調 / 花果香 / 柑橘調" />
+            </div>
+            <div class="form-group">
+              <label for="topNotes">前調 (Top Notes)</label>
+              <input type="text" id="topNotes" placeholder="例：佛手柑、粉紅胡椒" />
+            </div>
+            <div class="form-group">
+              <label for="middleNotes">中調 (Middle Notes)</label>
+              <input type="text" id="middleNotes" placeholder="例：大馬士革玫瑰、雪松" />
+            </div>
+            <div class="form-group">
+              <label for="baseNotes">後調 (Base Notes)</label>
+              <input type="text" id="baseNotes" placeholder="例：白麝香、檀香" />
+            </div>
+          </div>
+        </div>
+
+        <div class="form-group" style="margin-bottom: 1.2rem;">
+          <label for="notes">功效／使用心得備註</label>
+          <input type="text" id="notes" placeholder="例：妝前保濕服貼、木質味很沉穩適合秋冬" />
+        </div>
+
+        <button type="submit" class="btn-primary">加入化妝台</button>
+      </form>
+    </section>
+
+    <!-- 品項展示與篩選區塊 -->
+    <section class="list-section">
+      <div class="list-header">
+        <h2>我的化妝台清單 (<span id="itemCount">0</span>)</h2>
+        <div class="filter-bar">
+          <button class="filter-btn active" data-filter="all">全部</button>
+          <button class="filter-btn" data-filter="skincare">保養品</button>
+          <button class="filter-btn" data-filter="makeup">彩妝</button>
+          <button class="filter-btn" data-filter="perfume">香水</button>
+          <button class="filter-btn filter-warn" data-filter="expiring">⚠️ 即期/過期</button>
+          <button class="filter-btn filter-empty" data-filter="empty">🧴 已空瓶</button>
+        </div>
+      </div>
+      <div id="itemList" class="item-grid"></div>
+    </section>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>
